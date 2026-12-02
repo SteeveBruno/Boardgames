@@ -30,7 +30,7 @@
 
       <div class="w-full px-1">
         <h1 class="text-2xl sm:text-4xl font-bold text-amber-400 tracking-tight">Classement & Statistiques</h1>
-        <p class="text-slate-400 text-sm mt-1">Barème : 3 / 2 / 1 pt • Jeux courts : 1 pt • 5 réguliers <span class="text-xs text-slate-500">(v32)</span></p>
+        <p class="text-slate-400 text-sm mt-1">Barème : 3 / 2 / 1 pt • Jeux courts : 1 pt • 5 réguliers <span class="text-xs text-slate-500">(v33)</span></p>
       </div>
 
       <div class="flex flex-wrap justify-center items-center gap-2.5 pt-1 w-full">
@@ -606,13 +606,14 @@
       padding: 6px 11px;
       border-radius: 999px;
       background: #1e293b;
-      border: 1.5px solid var(--player-color, #64748b);
+      border-width: 2px;
+      border-style: solid;
       color: var(--text);
       font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
       user-select: none;
-      transition: opacity 0.15s ease, background 0.15s ease;
+      transition: opacity 0.15s ease, background-color 0.15s ease;
     }
 
     .player-chip:not(.is-active) {
@@ -621,7 +622,6 @@
     }
 
     .player-chip input[type="checkbox"] {
-      accent-color: var(--player-color, #3b82f6);
       width: 15px;
       height: 15px;
       margin: 0;
@@ -632,7 +632,6 @@
       width: 11px;
       height: 11px;
       border-radius: 50%;
-      background: var(--player-color, #64748b);
       flex-shrink: 0;
     }
 
@@ -690,9 +689,9 @@
     .stage {
       min-height: 98px;
       border-radius: 12px;
-      background: var(--stage-bg, var(--panel));
-      border: 2px dashed var(--stage-color, var(--border));
-      color: var(--stage-fg, var(--text));
+      background-color: #0f172a;
+      border: 2px dashed #334155;
+      color: #f1f5f9;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -700,14 +699,11 @@
       padding: 14px;
       margin-bottom: 12px;
       text-align: center;
-      transition: background-color 0.12s ease, border-color 0.15s ease, color 0.12s ease, box-shadow 0.15s ease;
+      transition: background-color 0.12s ease, border-color 0.15s ease, color 0.12s ease;
     }
 
     .stage.has-winner {
       border-style: solid;
-      background: var(--stage-color, #22c55e);
-      color: var(--stage-fg, #0f172a);
-      box-shadow: 0 0 24px color-mix(in srgb, var(--stage-color, #22c55e) 35%, transparent);
     }
 
     .placeholder {
@@ -718,14 +714,12 @@
     .rolling-name {
       font-size: 1.5rem;
       font-weight: 700;
-      color: var(--stage-color, var(--text));
     }
 
     .winner-name {
       font-size: 1.7rem;
       font-weight: 800;
       line-height: 1.15;
-      color: var(--stage-fg, #0f172a);
       animation: popIn 0.22s ease-out;
     }
 
@@ -733,8 +727,7 @@
       margin-top: 4px;
       font-size: 0.95rem;
       font-weight: 700;
-      color: var(--stage-fg, #0f172a);
-      opacity: 0.9;
+      opacity: 0.92;
     }
 
     @keyframes popIn {
@@ -762,8 +755,6 @@
       padding: 3px 9px;
       border-radius: 999px;
       font-weight: 700;
-      background: var(--p-color);
-      color: var(--p-fg, #0f172a);
     }
 
     .actions {
@@ -871,7 +862,7 @@
       const orderBtn = document.getElementById('order-btn');
 
       function texteContraste(hex) {
-        const clean = (hex || '#94a3b8').replace('#', '');
+        const clean = (hex || '#94a3b8').trim().replace('#', '');
         if (clean.length !== 6) return '#0f172a';
         const r = parseInt(clean.slice(0, 2), 16) / 255;
         const g = parseInt(clean.slice(2, 4), 16) / 255;
@@ -902,29 +893,28 @@
         return players.filter((p) => p.active);
       }
 
-      function setStageTheme(color) {
-        const col = color || '#334155';
-        stageEl.style.setProperty('--stage-color', col);
-        stageEl.style.setProperty('--stage-fg', texteContraste(col));
-      }
-
       function resetStageTheme() {
         stageEl.classList.remove('has-winner');
-        stageEl.style.setProperty('--stage-color', '#334155');
-        stageEl.style.setProperty('--stage-fg', '#f1f5f9');
+        stageEl.style.backgroundColor = '#0f172a';
+        stageEl.style.borderColor = '#334155';
+        stageEl.style.borderStyle = 'dashed';
+        stageEl.style.color = '#f1f5f9';
       }
 
       function renderPlayers() {
         gridEl.innerHTML = '';
         players.forEach((player) => {
+          const col = player.couleur || player.color || '#94a3b8';
           const label = document.createElement('label');
           label.className = 'player-chip' + (player.active ? ' is-active' : '');
-          label.style.setProperty('--player-color', player.color);
+          label.style.borderColor = col;
+          label.style.backgroundColor = player.active ? '#1e293b' : '#0f172a';
 
           const checkbox = document.createElement('input');
           checkbox.type = 'checkbox';
           checkbox.checked = player.active;
           checkbox.disabled = isSpinning;
+          checkbox.style.accentColor = col;
           checkbox.addEventListener('change', () => {
             player.active = checkbox.checked;
             renderPlayers();
@@ -932,6 +922,7 @@
 
           const dot = document.createElement('span');
           dot.className = 'color-dot';
+          dot.style.backgroundColor = col;
 
           const nameSpan = document.createElement('span');
           nameSpan.textContent = player.nom;
@@ -1001,11 +992,16 @@
       }
 
       function afficherGagnantDansBoite(joueur) {
-        setStageTheme(joueur.color);
+        const col = joueur.couleur || joueur.color || '#22c55e';
+        const fg = texteContraste(col);
         stageEl.classList.add('has-winner');
+        stageEl.style.backgroundColor = col;
+        stageEl.style.borderColor = col;
+        stageEl.style.borderStyle = 'solid';
+        stageEl.style.color = fg;
         stageEl.innerHTML =
-          '<div class="winner-name">' + joueur.nom + '</div>' +
-          '<div class="winner-sub">commence la partie !</div>';
+          '<div class="winner-name" style="color:' + fg + '">' + joueur.nom + '</div>' +
+          '<div class="winner-sub" style="color:' + fg + '">commence la partie !</div>';
       }
 
       spinBtn.addEventListener('click', () => {
@@ -1028,8 +1024,12 @@
           step++;
           if (step < totalSteps) {
             const candidate = active[Math.floor(Math.random() * active.length)];
-            setStageTheme(candidate.color);
-            stageEl.innerHTML = '<span class="rolling-name">' + candidate.nom + '</span>';
+            const col = candidate.couleur || candidate.color || '#f1f5f9';
+            stageEl.style.backgroundColor = '#0f172a';
+            stageEl.style.borderColor = col;
+            stageEl.style.borderStyle = 'dashed';
+            stageEl.style.color = col;
+            stageEl.innerHTML = '<span class="rolling-name" style="color:' + col + '">' + candidate.nom + '</span>';
             playTick(440 + step * 18, 0.025);
             const delay = 45 + Math.pow(step / totalSteps, 2.2) * 190;
             setTimeout(nextFrame, delay);
@@ -1060,8 +1060,11 @@
           '<strong>Ordre :</strong> ' +
           ordered
             .map(
-              (p, idx) =>
-                '<span class="order-pill" style="--p-color:' + p.color + ';--p-fg:' + texteContraste(p.color) + '">' + (idx + 1) + '. ' + p.nom + '</span>'
+              (p, idx) => {
+                const col = p.couleur || p.color || '#94a3b8';
+                const fg = texteContraste(col);
+                return '<span class="order-pill" style="background-color:' + col + ';color:' + fg + '">' + (idx + 1) + '. ' + p.nom + '</span>';
+              }
             )
             .join('<span>&rarr;</span>');
 
@@ -1075,6 +1078,7 @@
         players.push({
           id: 'custom-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
           nom: rawName,
+          couleur: colorInput.value,
           color: colorInput.value,
           active: true,
           custom: true
