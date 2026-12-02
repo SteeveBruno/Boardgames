@@ -30,7 +30,7 @@
 
       <div class="w-full px-1">
         <h1 class="text-2xl sm:text-4xl font-bold text-amber-400 tracking-tight">Classement & Statistiques</h1>
-        <p class="text-slate-400 text-sm mt-1">Barème : 3 / 2 / 1 pt • Jeux courts : 1 pt • 5 réguliers <span class="text-xs text-slate-500">(v31)</span></p>
+        <p class="text-slate-400 text-sm mt-1">Barème : 3 / 2 / 1 pt • Jeux courts : 1 pt • 5 réguliers <span class="text-xs text-slate-500">(v32)</span></p>
       </div>
 
       <div class="flex flex-wrap justify-center items-center gap-2.5 pt-1 w-full">
@@ -688,10 +688,11 @@
     }
 
     .stage {
-      min-height: 94px;
+      min-height: 98px;
       border-radius: 12px;
-      background: var(--panel);
+      background: var(--stage-bg, var(--panel));
       border: 2px dashed var(--stage-color, var(--border));
+      color: var(--stage-fg, var(--text));
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -699,12 +700,14 @@
       padding: 14px;
       margin-bottom: 12px;
       text-align: center;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: background-color 0.12s ease, border-color 0.15s ease, color 0.12s ease, box-shadow 0.15s ease;
     }
 
     .stage.has-winner {
       border-style: solid;
-      box-shadow: 0 0 24px color-mix(in srgb, var(--stage-color, #22c55e) 28%, transparent);
+      background: var(--stage-color, #22c55e);
+      color: var(--stage-fg, #0f172a);
+      box-shadow: 0 0 24px color-mix(in srgb, var(--stage-color, #22c55e) 35%, transparent);
     }
 
     .placeholder {
@@ -718,22 +721,20 @@
       color: var(--stage-color, var(--text));
     }
 
-    .winner-badge {
-      display: inline-block;
-      padding: 6px 15px;
-      border-radius: 999px;
-      font-size: 1.45rem;
+    .winner-name {
+      font-size: 1.7rem;
       font-weight: 800;
-      background: var(--stage-color, #22c55e);
-      color: #0f172a;
+      line-height: 1.15;
+      color: var(--stage-fg, #0f172a);
       animation: popIn 0.22s ease-out;
     }
 
     .winner-sub {
-      margin-top: 6px;
-      font-size: 0.92rem;
-      font-weight: 600;
-      color: var(--stage-color, var(--text));
+      margin-top: 4px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--stage-fg, #0f172a);
+      opacity: 0.9;
     }
 
     @keyframes popIn {
@@ -762,7 +763,7 @@
       border-radius: 999px;
       font-weight: 700;
       background: var(--p-color);
-      color: #0f172a;
+      color: var(--p-fg, #0f172a);
     }
 
     .actions {
@@ -869,6 +870,16 @@
       const spinBtn = document.getElementById('spin-btn');
       const orderBtn = document.getElementById('order-btn');
 
+      function texteContraste(hex) {
+        const clean = (hex || '#94a3b8').replace('#', '');
+        if (clean.length !== 6) return '#0f172a';
+        const r = parseInt(clean.slice(0, 2), 16) / 255;
+        const g = parseInt(clean.slice(2, 4), 16) / 255;
+        const b = parseInt(clean.slice(4, 6), 16) / 255;
+        const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        return lum > 0.42 ? '#0f172a' : '#f8fafc';
+      }
+
       function playTick(freq = 520, duration = 0.03) {
         try {
           if (!audioCtx) {
@@ -891,8 +902,16 @@
         return players.filter((p) => p.active);
       }
 
-      function setStageColor(color) {
-        stageEl.style.setProperty('--stage-color', color || '#334155');
+      function setStageTheme(color) {
+        const col = color || '#334155';
+        stageEl.style.setProperty('--stage-color', col);
+        stageEl.style.setProperty('--stage-fg', texteContraste(col));
+      }
+
+      function resetStageTheme() {
+        stageEl.classList.remove('has-winner');
+        stageEl.style.setProperty('--stage-color', '#334155');
+        stageEl.style.setProperty('--stage-fg', '#f1f5f9');
       }
 
       function renderPlayers() {
@@ -976,10 +995,17 @@
       }
 
       function showEmptyMessage() {
-        stageEl.classList.remove('has-winner');
-        setStageColor('#334155');
+        resetStageTheme();
         turnOrderEl.hidden = true;
         stageEl.innerHTML = '<span class="placeholder">Coche au moins un joueur présent.</span>';
+      }
+
+      function afficherGagnantDansBoite(joueur) {
+        setStageTheme(joueur.color);
+        stageEl.classList.add('has-winner');
+        stageEl.innerHTML =
+          '<div class="winner-name">' + joueur.nom + '</div>' +
+          '<div class="winner-sub">commence la partie !</div>';
       }
 
       spinBtn.addEventListener('click', () => {
@@ -991,7 +1017,7 @@
         }
 
         turnOrderEl.hidden = true;
-        stageEl.classList.remove('has-winner');
+        resetStageTheme();
         setBusy(true);
 
         const finalWinner = pickStarter();
@@ -1002,17 +1028,13 @@
           step++;
           if (step < totalSteps) {
             const candidate = active[Math.floor(Math.random() * active.length)];
-            setStageColor(candidate.color);
+            setStageTheme(candidate.color);
             stageEl.innerHTML = '<span class="rolling-name">' + candidate.nom + '</span>';
             playTick(440 + step * 18, 0.025);
             const delay = 45 + Math.pow(step / totalSteps, 2.2) * 190;
             setTimeout(nextFrame, delay);
           } else {
-            setStageColor(finalWinner.color);
-            stageEl.classList.add('has-winner');
-            stageEl.innerHTML =
-              '<span class="winner-badge">' + finalWinner.nom + '</span>' +
-              '<span class="winner-sub">commence la partie !</span>';
+            afficherGagnantDansBoite(finalWinner);
             playTick(780, 0.09);
             setBusy(false);
           }
@@ -1031,12 +1053,7 @@
 
         const ordered = shuffleArray(active);
         lastStarterId = ordered[0].id;
-
-        setStageColor(ordered[0].color);
-        stageEl.classList.add('has-winner');
-        stageEl.innerHTML =
-          '<span class="winner-badge">' + ordered[0].nom + '</span>' +
-          '<span class="winner-sub">commence la partie !</span>';
+        afficherGagnantDansBoite(ordered[0]);
 
         turnOrderEl.hidden = false;
         turnOrderEl.innerHTML =
@@ -1044,7 +1061,7 @@
           ordered
             .map(
               (p, idx) =>
-                '<span class="order-pill" style="--p-color:' + p.color + '">' + (idx + 1) + '. ' + p.nom + '</span>'
+                '<span class="order-pill" style="--p-color:' + p.color + ';--p-fg:' + texteContraste(p.color) + '">' + (idx + 1) + '. ' + p.nom + '</span>'
             )
             .join('<span>&rarr;</span>');
 
