@@ -30,7 +30,7 @@
 
       <div class="w-full px-1">
         <h1 class="text-2xl sm:text-4xl font-bold text-amber-400 tracking-tight">Classement & Statistiques</h1>
-        <p class="text-slate-400 text-sm mt-1">Barème : 3 / 2 / 1 pt • Jeux courts : 1 pt • 5 réguliers <span class="text-xs text-slate-500">(v34)</span></p>
+        <p class="text-slate-400 text-sm mt-1">Barème : 3 / 2 / 1 pt • Jeux courts : 1 pt • 5 réguliers <span class="text-xs text-slate-500">(v36)</span></p>
       </div>
 
       <div class="flex flex-wrap justify-center items-center gap-2.5 pt-1 w-full">
@@ -1772,6 +1772,13 @@
 
       const jeuxArray = Object.values(parJeu);
       const jeuPlusJoue = [...jeuxArray].sort((a, b) => b.parties - a.parties || b.points - a.points)[0];
+      const jeuPlusPayant = [...jeuxArray]
+        .filter(x => x.points > 0)
+        .sort((a, b) =>
+          b.points - a.points ||
+          b.parties - a.parties ||
+          b.victoires - a.victoires
+        )[0];
       const jeuFetiche = [...jeuxArray]
         .filter(x => x.parties >= 2)
         .sort((a, b) => (b.points / b.parties) - (a.points / a.parties) || b.points - a.points)[0]
@@ -1784,7 +1791,7 @@
       const winRate = totalParties > 0 ? Math.round((v1 / totalParties) * 100) + '%' : '0%';
 
       conteneur.innerHTML = `
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3">
           <div class="bg-slate-900 border border-slate-700 p-3 rounded-lg">
             <div class="text-xs sm:text-sm text-slate-400">Points / Parties</div>
             <div class="text-xl font-bold text-amber-400">${totalPts} pts <span class="text-sm text-slate-400 font-normal">(${totalParties} p.)</span></div>
@@ -1794,6 +1801,11 @@
             <div class="text-xs sm:text-sm text-slate-400">Jeu le plus joué</div>
             <div class="text-base sm:text-sm font-bold text-slate-100 mt-1 break-words">${jeuPlusJoue ? jeuPlusJoue.jeu : '—'}</div>
             <div class="text-xs sm:text-sm text-slate-400">${jeuPlusJoue ? `${jeuPlusJoue.parties} partie(s) • ${jeuPlusJoue.points} pt(s)` : ''}</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-700 p-3 rounded-lg">
+            <div class="text-xs sm:text-sm text-amber-400">Jeu qui lui rapporte le plus de points</div>
+            <div class="text-base sm:text-sm font-bold text-slate-100 mt-1 break-words">${jeuPlusPayant ? jeuPlusPayant.jeu : '—'}</div>
+            <div class="text-xs sm:text-sm text-slate-400">${jeuPlusPayant ? `${jeuPlusPayant.points} pt${jeuPlusPayant.points > 1 ? 's' : ''} en ${jeuPlusPayant.parties} partie(s)` : 'Aucun point'}</div>
           </div>
           <div class="bg-slate-900 border border-slate-700 p-3 rounded-lg">
             <div class="text-xs sm:text-sm text-emerald-400">Meilleur rendement</div>
